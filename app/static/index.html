@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asset Lineage — RAG Data Observability</title>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <div id="stage" class="stage">
+      <div id="viewport" class="viewport">
+        <svg id="edges" class="edges" aria-hidden="true"></svg>
+        <div id="groups" class="groups"></div>
+        <div id="cards" class="cards"></div>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <p>Could not reach the backend.</p>
+        <code>python app/server.py</code>
+      </div>
+    </div>
+
+    <div class="hud hud-left">
+      <h1>Pipeline asset lineage</h1>
+      <p id="status">Loading…</p>
+    </div>
+
+    <div class="hud hud-right">
+      <button id="btn-simulate" type="button" class="primary">Simulate run</button>
+      <button id="btn-live" type="button">Materialize all</button>
+      <button id="btn-reset" type="button" class="ghost">Reset</button>
+    </div>
+
+    <div id="stats" class="stats"></div>
+
+    <div class="hud hud-zoom">
+      <button id="btn-zoom-in" type="button" title="Zoom in">+</button>
+      <button id="btn-zoom-out" type="button" title="Zoom out">&minus;</button>
+      <button id="btn-fit" type="button" title="Fit to screen">⤢</button>
+    </div>
+
+    <aside id="panel" class="panel" hidden aria-label="Asset detail">
+      <div class="panel-bar">
+        <h2 id="panel-title"></h2>
+        <span id="panel-sub" class="sub"></span>
+        <button id="panel-close" class="panel-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="panel-body" class="panel-body"></div>
+    </aside>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
