@@ -62,33 +62,119 @@ def generate_corruption_report(
     baseline_metrics: dict[str, Any],
     corrupted_metrics: dict[str, Any],
     repaired_metrics: dict[str, Any],
+    baseline_quality: dict[str, Any],
     corrupted_quality: dict[str, Any],
     repaired_quality: dict[str, Any],
+    baseline_freshness: dict[str, Any],
     corrupted_freshness: dict[str, Any],
     repaired_freshness: dict[str, Any],
 ) -> None:
+    def fmt(value: Any) -> str:
+        if isinstance(value, float):
+            return f"{value:.4f}"
+        if isinstance(value, bool):
+            return "PASS" if value else "FAIL"
+        if value is None:
+            return "n/a"
+        return str(value)
+
     def metric_row(label: str, key: str) -> str:
-        baseline = baseline_metrics.get(key, "n/a")
-        corrupted = corrupted_metrics.get(key, "n/a")
-        repaired = repaired_metrics.get(key, "n/a")
+        baseline = fmt(baseline_metrics.get(key, "n/a"))
+        corrupted = fmt(corrupted_metrics.get(key, "n/a"))
+        repaired = fmt(repaired_metrics.get(key, "n/a"))
         return f"| {label} | {baseline} | {corrupted} | {repaired} |"
+
+    def check_details(quality: dict[str, Any], check_name: str) -> dict[str, Any]:
+        for check in quality.get("checks", []):
+            if check.get("check") == check_name:
+                return check.get("details", {})
+        return {}
+
+    def quality_success(quality: dict[str, Any]) -> str:
+        return "PASS" if quality.get("success") else "FAIL"
+
+    def observability_row(label: str, baseline: Any, corrupted: Any, repaired: Any) -> str:
+        return f"| {label} | {fmt(baseline)} | {fmt(corrupted)} | {fmt(repaired)} |"
+
+    baseline_id_details = check_details(baseline_quality, "paper_id_not_null_and_unique")
+    corrupted_id_details = check_details(corrupted_quality, "paper_id_not_null_and_unique")
+    repaired_id_details = check_details(repaired_quality, "paper_id_not_null_and_unique")
+
+    baseline_summary_details = check_details(baseline_quality, "summary_min_length")
+    corrupted_summary_details = check_details(corrupted_quality, "summary_min_length")
+    repaired_summary_details = check_details(repaired_quality, "summary_min_length")
 
     lines = [
         "# Corruption Impact & Repair Comparison Report",
         "",
-        "## Metrics Comparison",
+        "## RAG Metrics",
         "",
         "| Metric | Baseline | Corrupted | Repaired |",
         "| --- | --- | --- | --- |",
+        metric_row("Samples", "samples"),
         metric_row("Retrieval hit rate", "retrieval_hit_rate"),
         metric_row("Mean token F1", "mean_token_f1"),
         metric_row("Judge accuracy", "judge_accuracy"),
         metric_row("Mean judge score", "mean_judge_score"),
         "",
-        "## Data Quality",
+        "## Observability Signals",
         "",
-        f"- Corrupted quality: {'PASS' if corrupted_quality.get('success') else 'FAIL'}",
-        f"- Repaired quality: {'PASS' if repaired_quality.get('success') else 'FAIL'}",
+        "| Signal | Baseline | Corrupted | Repaired |",
+        "| --- | --- | --- | --- |",
+        observability_row(
+            "Data quality status",
+            quality_success(baseline_quality),
+            quality_success(corrupted_quality),
+            quality_success(repaired_quality),
+        ),
+        observability_row(
+            "Rows",
+            baseline_freshness.get("total_rows"),
+            corrupted_freshness.get("total_rows"),
+            repaired_freshness.get("total_rows"),
+        ),
+        observability_row(
+            "Duplicate paper IDs",
+            baseline_id_details.get("duplicate_count"),
+            corrupted_id_details.get("duplicate_count"),
+            repaired_id_details.get("duplicate_count"),
+        ),
+        observability_row(
+            "Short/blank summaries",
+            baseline_summary_details.get("short_summary_rows"),
+            corrupted_summary_details.get("short_summary_rows"),
+            repaired_summary_details.get("short_summary_rows"),
+        ),
+        observability_row(
+            "Stale rows",
+            baseline_freshness.get("stale_rows"),
+            corrupted_freshness.get("stale_rows"),
+            repaired_freshness.get("stale_rows"),
+        ),
+        observability_row(
+            "Freshness status",
+            baseline_freshness.get("is_fresh"),
+            corrupted_freshness.get("is_fresh"),
+            repaired_freshness.get("is_fresh"),
+        ),
+        observability_row(
+            "Latest published",
+            baseline_freshness.get("latest_published"),
+            corrupted_freshness.get("latest_published"),
+            repaired_freshness.get("latest_published"),
+        ),
+        observability_row(
+            "Oldest published",
+            baseline_freshness.get("oldest_published"),
+            corrupted_freshness.get("oldest_published"),
+            repaired_freshness.get("oldest_published"),
+        ),
+        "",
+        "## Quality Check Details",
+        "",
+        "### Baseline checks",
+        "",
+        _format_checks(baseline_quality),
         "",
         "### Corrupted checks",
         "",
@@ -97,11 +183,6 @@ def generate_corruption_report(
         "### Repaired checks",
         "",
         _format_checks(repaired_quality),
-        "",
-        "## Freshness",
-        "",
-        f"- Corrupted: stale_rows={corrupted_freshness.get('stale_rows', 'n/a')}, is_fresh={corrupted_freshness.get('is_fresh', 'n/a')}",
-        f"- Repaired: stale_rows={repaired_freshness.get('stale_rows', 'n/a')}, is_fresh={repaired_freshness.get('is_fresh', 'n/a')}",
         "",
         "## Conclusion",
         "",
