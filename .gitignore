@@ -7,3 +7,5 @@ lab/
 **/__pycache__/
 .omx/
 .claude/
+
+.\data\chroma
