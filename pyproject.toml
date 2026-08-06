@@ -24,6 +24,10 @@ dependencies = [
 dev = [
   "pytest>=8.3.2",
 ]
+app = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+]
 
 [build-system]
 requires = ["setuptools>=80.0.0"]

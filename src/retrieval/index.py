@@ -7,6 +7,8 @@ from typing import Any
 import chromadb
 import pandas as pd
 
+from core import events
+from core.assets import LANE_INDEX_ASSET
 from core.config import Settings
 from core.utils import read_json, safe_slug, write_json
 from retrieval.embeddings import GeminiEmbeddings
@@ -92,23 +94,39 @@ class LocalEmbeddingIndex:
         persist_path = settings.paths.chroma_dir
         persist_path.mkdir(parents=True, exist_ok=True)
 
-        embedding_model = GeminiEmbeddings(settings.embedding_model, settings.google_api_key)
-        client = chromadb.PersistentClient(path=str(persist_path))
-        try:
-            client.delete_collection(name=collection_name)
-        except Exception:
-            pass
-        collection = client.create_collection(
-            name=collection_name,
-            configuration={"hnsw": {"space": "cosine"}},
-        )
-        embeddings = embedding_model.embed_documents([document["content"] for document in documents])
-        collection.add(
-            ids=[document["record_id"] for document in documents],
-            embeddings=embeddings,
-            documents=[document["content"] for document in documents],
-            metadatas=[document["metadata"] for document in documents],
-        )
+        with events.stage("embed", label="Embed") as ev:
+            ev.metric(
+                model=settings.embedding_model,
+                documents=len(documents),
+            )
+            embedding_model = GeminiEmbeddings(settings.embedding_model, settings.google_api_key)
+            embeddings = embedding_model.embed_documents([document["content"] for document in documents])
+            ev.metric(vectors=len(embeddings), dimensions=len(embeddings[0]) if embeddings else 0)
+
+        with events.stage("index", label="ChromaDB") as ev:
+            client = chromadb.PersistentClient(path=str(persist_path))
+            try:
+                client.delete_collection(name=collection_name)
+            except Exception:
+                pass
+            collection = client.create_collection(
+                name=collection_name,
+                configuration={"hnsw": {"space": "cosine"}},
+            )
+            collection.add(
+                ids=[document["record_id"] for document in documents],
+                embeddings=embeddings,
+                documents=[document["content"] for document in documents],
+                metadatas=[document["metadata"] for document in documents],
+            )
+            ev.metric(
+                collection=collection_name,
+                indexed=collection.count(),
+                distance="cosine",
+            )
+            asset_key = LANE_INDEX_ASSET.get(ev.lane)
+            if asset_key:
+                ev.asset(asset_key)
 
         manifest_path = embeddings_output_path or settings.paths.embeddings_json
         write_json(
