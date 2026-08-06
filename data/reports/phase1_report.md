@@ -13,8 +13,13 @@
 - Samples: 24
 - Retrieval hit rate: 1.0
 - Mean token F1: 1.0
+<<<<<<< HEAD
 - Judge accuracy: 0.9583333333333334
 - Mean judge score: 4.833333333333333
+=======
+- Judge accuracy: 1.0
+- Mean judge score: 5
+>>>>>>> c89c13f951dbec2a5167d0b68d69709c52ab1f73
 
 ## Data Quality
 
