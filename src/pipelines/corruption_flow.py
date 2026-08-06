@@ -30,6 +30,10 @@ def main() -> None:
     clean_df = build_clean_dataframe(records, now_utc())
     _step(f"Clean rows: {len(clean_df)}")
 
+    _step("Running baseline observability checks for comparison...")
+    baseline_quality = run_data_quality_checks(clean_df, settings, report_name="baseline")
+    baseline_freshness = build_freshness_report(clean_df, settings, settings.paths.freshness_report)
+
     _step("Corrupting clean dataset...")
     corrupted_df = corrupt_clean_dataframe(clean_df, settings.paths.corruption_log)
     write_csv(corrupted_df, settings.paths.corrupted_clean_csv)
@@ -99,8 +103,10 @@ def main() -> None:
         baseline_metrics=baseline_metrics,
         corrupted_metrics=corrupted_bundle.summary,
         repaired_metrics=repaired_bundle.summary,
+        baseline_quality=baseline_quality,
         corrupted_quality=corrupted_quality,
         repaired_quality=repaired_quality,
+        baseline_freshness=baseline_freshness,
         corrupted_freshness=corrupted_freshness,
         repaired_freshness=repaired_freshness,
     )
