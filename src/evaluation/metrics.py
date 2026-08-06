@@ -10,6 +10,8 @@ from typing import Any
 from datasets import Dataset
 from pydantic import BaseModel, Field
 
+from core import events
+from core.assets import LANE_EVIDENCE_ASSET
 from core.config import Settings
 from core.utils import normalize_whitespace, read_json, write_json
 from retrieval.embeddings import GeminiEmbeddings
@@ -110,10 +112,49 @@ def evaluate_pipeline(
     test_set = read_json(test_set_path)
     answers: list[dict[str, Any]] = []
 
-    for item in test_set:
+    with events.stage("eval", label="Evaluate") as ev:
+        ev.metric(questions=len(test_set), top_k=settings.top_k)
+        _run_questions(settings, index, test_set, answers, ev)
+
+        summary = {
+            "samples": len(answers),
+            "retrieval_hit_rate": mean(1.0 if item["retrieval_hit"] else 0.0 for item in answers),
+            "mean_token_f1": mean(item["token_f1"] for item in answers),
+            "judge_accuracy": mean(1.0 if item["judge"]["correct"] else 0.0 for item in answers),
+            "mean_judge_score": mean(item["judge"]["score"] for item in answers),
+        }
+        summary["ragas"] = _run_ragas(settings, answers)
+        ev.metric(**{key: value for key, value in summary.items() if key != "ragas"})
+        evidence = LANE_EVIDENCE_ASSET.get(ev.lane)
+        if evidence:
+            if ev.lane == "baseline":
+                ev.asset("eval_set")
+            ev.asset(evidence)
+
+    bundle = EvaluationBundle(summary=summary, answers=answers)
+    write_json(metrics_output_path, summary)
+    write_json(answers_output_path, answers)
+    return bundle
+
+
+def _run_questions(
+    settings: Settings,
+    index: LocalEmbeddingIndex,
+    test_set: list[dict[str, Any]],
+    answers: list[dict[str, Any]],
+    ev: events.StageHandle,
+) -> None:
+    total = len(test_set)
+    for position, item in enumerate(test_set, start=1):
         result = answer_question(item["question"], settings=settings, index=index)
         judge = _judge_answer(settings, item["question"], item["ground_truth"], result.answer)
         retrieval_hit = any(doc_id in item["ground_truth_doc_ids"] for doc_id in result.retrieved_doc_ids)
+        ev.progress(
+            f"{position}/{total} {item['id']}",
+            done=position,
+            total=total,
+            retrieval_hit=retrieval_hit,
+        )
         answers.append(
             {
                 "id": item["id"],
@@ -129,17 +170,3 @@ def evaluate_pipeline(
                 "judge": judge.model_dump(),
             }
         )
-
-    summary = {
-        "samples": len(answers),
-        "retrieval_hit_rate": mean(1.0 if item["retrieval_hit"] else 0.0 for item in answers),
-        "mean_token_f1": mean(item["token_f1"] for item in answers),
-        "judge_accuracy": mean(1.0 if item["judge"]["correct"] else 0.0 for item in answers),
-        "mean_judge_score": mean(item["judge"]["score"] for item in answers),
-    }
-    summary["ragas"] = _run_ragas(settings, answers)
-
-    bundle = EvaluationBundle(summary=summary, answers=answers)
-    write_json(metrics_output_path, summary)
-    write_json(answers_output_path, answers)
-    return bundle

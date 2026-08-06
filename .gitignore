@@ -6,3 +6,4 @@ src/*.egg-info/
 lab/
 **/__pycache__/
 .omx/
+.omc/
