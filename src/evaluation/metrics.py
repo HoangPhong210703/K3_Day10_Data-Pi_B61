@@ -109,11 +109,18 @@ def evaluate_pipeline(
 ) -> EvaluationBundle:
     test_set = read_json(test_set_path)
     answers: list[dict[str, Any]] = []
+    total = len(test_set)
 
-    for item in test_set:
+    for position, item in enumerate(test_set, start=1):
+        print(f"[eval] ({position}/{total}) [{item['question_type']}] {item['question']}", flush=True)
         result = answer_question(item["question"], settings=settings, index=index)
         judge = _judge_answer(settings, item["question"], item["ground_truth"], result.answer)
         retrieval_hit = any(doc_id in item["ground_truth_doc_ids"] for doc_id in result.retrieved_doc_ids)
+        print(
+            f"[eval] ({position}/{total}) hit={retrieval_hit} "
+            f"judge_score={judge.score} correct={judge.correct}",
+            flush=True,
+        )
         answers.append(
             {
                 "id": item["id"],
@@ -137,7 +144,9 @@ def evaluate_pipeline(
         "judge_accuracy": mean(1.0 if item["judge"]["correct"] else 0.0 for item in answers),
         "mean_judge_score": mean(item["judge"]["score"] for item in answers),
     }
+    print("[eval] Running Ragas evaluation (if enabled)...", flush=True)
     summary["ragas"] = _run_ragas(settings, answers)
+    print(f"[eval] Done. Summary: {summary}", flush=True)
 
     bundle = EvaluationBundle(summary=summary, answers=answers)
     write_json(metrics_output_path, summary)
