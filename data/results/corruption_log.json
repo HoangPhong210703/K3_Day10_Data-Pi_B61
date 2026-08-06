@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "type": "drop_latest_records",
+      "count": 3,
+      "paper_ids": [
+        "10.2118/234689-pa",
+        "10.1111/exsy.70341",
+        "10.1007/s10278-026-02086-9"
+      ]
+    },
+    {
+      "type": "blank_summary",
+      "count": 3,
+      "paper_ids": [
+        "10.20944/preprints202602.0996.v1",
+        "10.21079/11681/50309",
+        "10.21203/rs.3.rs-10178277/v1"
+      ]
+    },
+    {
+      "type": "inject_noise",
+      "count": 3,
+      "paper_ids": [
+        "10.52060/juptik.v4i1.4318",
+        "10.21203/rs.3.rs-9882260/v1",
+        "10.35314/3y9hy151"
+      ]
+    },
+    {
+      "type": "truncate_title",
+      "count": 3,
+      "paper_ids": [
+        "10.63646/kpqm1958",
+        "10.21079/11681/50309",
+        "10.36227/techrxiv.177272838.89432844/v1"
+      ]
+    },
+    {
+      "type": "make_stale",
+      "count": 3,
+      "paper_ids": [
+        "10.3390/buildings16132637",
+        "10.3390/app16052244",
+        "10.55041/isjem07213"
+      ]
+    },
+    {
+      "type": "add_duplicate_rows",
+      "count": 2,
+      "paper_ids": [
+        "10.2196/preprints.106157",
+        "10.21203/rs.3.rs-10178277/v1"
+      ]
+    }
+  ],
+  "total_rows_before": 24,
+  "total_rows_after": 23
+}
