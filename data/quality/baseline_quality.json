@@ -1,0 +1,45 @@
+{
+  "report_name": "baseline",
+  "success": true,
+  "checks": [
+    {
+      "check": "row_count_positive",
+      "success": true,
+      "details": {
+        "row_count": 24
+      }
+    },
+    {
+      "check": "paper_id_not_null_and_unique",
+      "success": true,
+      "details": {
+        "not_null": true,
+        "unique": true,
+        "duplicate_count": 0
+      }
+    },
+    {
+      "check": "title_not_null",
+      "success": true,
+      "details": {
+        "row_count": 24
+      }
+    },
+    {
+      "check": "summary_min_length",
+      "success": true,
+      "details": {
+        "min_chars": 20,
+        "short_summary_rows": 0
+      }
+    },
+    {
+      "check": "freshness",
+      "success": true,
+      "details": {
+        "freshness_threshold_days": 180,
+        "stale_rows": 0
+      }
+    }
+  ]
+}

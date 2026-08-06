@@ -1,3 +1,5 @@
+đọc 
+
 # Day 10 - Data Pipeline & Data Observability
 
 ## Mục tiêu bài lab

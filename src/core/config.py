@@ -8,6 +8,15 @@ import os
 from dotenv import load_dotenv
 
 
+def _normalize_provider_name(provider: str) -> str:
+    normalized = provider.strip().lower().replace(" ", "").replace("-", "")
+    if normalized == "anthorpic":
+        return "anthropic"
+    if normalized == "customllm":
+        return "custom"
+    return normalized
+
+
 @dataclass(frozen=True)
 class Paths:
     project_dir: Path
@@ -76,6 +85,10 @@ def load_settings(project_dir: Path | None = None) -> Settings:
     load_dotenv(workspace / ".env")
     load_dotenv(root / ".env", override=False)
 
+    provider = _normalize_provider_name(os.getenv("LLM_PROVIDER", "openai"))
+    default_model_name = "gpt-4o-mini" if provider == "openai" else "gemini-2.5-flash"
+    default_embedding_model = "text-embedding-3-small" if provider == "openai" else "models/text-embedding-004"
+
     data_dir = root / "data"
     paths = Paths(
         project_dir=root,
@@ -109,8 +122,8 @@ def load_settings(project_dir: Path | None = None) -> Settings:
     )
 
     return Settings(
-        llm_provider=os.getenv("LLM_PROVIDER", "gemini"),
-        model_name=os.getenv("LLM_MODEL", "gemini-2.5-flash"),
+        llm_provider=provider,
+        model_name=os.getenv("LLM_MODEL", default_model_name),
         google_api_key=os.getenv("GOOGLE_API_KEY"),
         openai_api_key=os.getenv("OPENAI_API_KEY"),
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY"),
@@ -119,7 +132,7 @@ def load_settings(project_dir: Path | None = None) -> Settings:
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
         custom_llm_api_key=os.getenv("CUSTOM_LLM_API_KEY"),
         custom_llm_base_url=os.getenv("CUSTOM_LLM_BASE_URL"),
-        embedding_model="models/text-embedding-004",
+        embedding_model=os.getenv("EMBEDDING_MODEL", default_embedding_model),
         baseline_collection_name="papers-baseline",
         corrupted_collection_name="papers-corrupted",
         repaired_collection_name="papers-repaired",
@@ -136,12 +149,7 @@ def load_settings(project_dir: Path | None = None) -> Settings:
 
 
 def normalized_provider(settings: Settings) -> str:
-    provider = settings.llm_provider.strip().lower().replace(" ", "").replace("-", "")
-    if provider == "anthorpic":
-        return "anthropic"
-    if provider == "customllm":
-        return "custom"
-    return provider
+    return _normalize_provider_name(settings.llm_provider)
 
 
 def require_llm_credentials(settings: Settings) -> None:
