@@ -86,6 +86,13 @@
       "keyFiles": []
     }
   },
-  "hotPaths": [],
+  "hotPaths": [
+    {
+      "path": "app/README.md",
+      "accessCount": 1,
+      "lastAccessed": 1785993124671,
+      "type": "file"
+    }
+  ],
   "userDirectives": []
 }
